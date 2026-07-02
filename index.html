@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Cartão Municipal</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .result-card {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px dashed #cbd5e1;
+        }
+
+        .qrcode-placeholder {
+            width: 150px;
+            height: 150px;
+            background: #e2e8f0;
+            margin: 15px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #64748b;
+            border-radius: 8px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .status-approved { background-color: var(--success); }
+        .status-denied { background-color: #dc2626; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="step-registration">
+        <h2>Registro do Cidadão</h2>
+        <form id="registration-form" onsubmit="processarCadastro(event)">
+            <div class="form-group">
+                <label for="nome">Nome Completo</label>
+                <input type="text" id="nome" required placeholder="Digite seu nome">
+            </div>
+
+            <div class="form-group">
+                <label for="idade">Idade</label>
+                <input type="number" id="idade" required min="0" placeholder="Sua idade">
+            </div>
+
+            <div class="form-group">
+                <label for="cidade">Município / Cidade</label>
+                <select id="cidade" required>
+                    <option value="">Selecione sua cidade...</option>
+                    <option value="Sao Paulo">São Paulo</option>
+                    <option value="Rio de Janeiro">Rio de Janeiro</option>
+                    <option value="Belo Horizonte">Belo Horizonte</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="renda">Renda Mensal (R$)</label>
+                <input type="number" id="renda" required placeholder="Ex: 1500">
+            </div>
+
+            <button type="submit">Enviar Registro e Verificar Status</button>
+        </form>
+    </div>
+
+    <div id="step-result" class="hidden">
+        <h2>Resultado da Solicitação</h2>
+        
+        <div class="result-card">
+            <div id="status-container"></div>
+            <p id="feedback-message"></p>
+            
+            <div id="qrcode-box" class="hidden">
+                <div class="qrcode-placeholder">
+                    [ QR CODE digital ]
+                </div>
+                <p style="font-size: 12px; color: #64748b;">Este QR Code serve como seu cartão digital.</p>
+            </div>
+        </div>
+
+        <div id="retirada-info" class="hidden" style="margin-top: 20px;">
+            <h3>📍 Onde retirar ou utilizar?</h3>
+            <p id="local-texto"></p>
+        </div>
+
+        <button onclick="voltarCadastro()" style="margin-top: 20px; background-color: #64748b;">Voltar</button>
+    </div>
+</div>
+
+<script>
+    function processarCadastro(event) {
+        event.preventDefault(); // Impede a página de recarregar
+
+        // Pegando os dados digitados
+        const nome = document.getElementById('nome').value;
+        const idade = parseInt(document.getElementById('idade').value);
+        const cidade = document.getElementById('cidade').value;
+        const renda = parseFloat(document.getElementById('renda').value);
+
+        // Elementos da tela de resultado
+        const statusContainer = document.getElementById('status-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const qrcodeBox = document.getElementById('qrcode-box');
+        const retiradaInfo = document.getElementById('retirada-info');
+        const localTexto = document.getElementById('local-texto');
+
+        // Lógica de Aprovação simulada (Exemplo: aprovado se renda menor que 4000 e maior de idade)
+        let aprovado = false;
+        if (renda < 4000 && idade >= 18) {
+            aprovado = true;
+        }
+
+        // Definindo pontos de retirada baseados na cidade selecionada
+        let locaisRetirada = {
+            "Sao Paulo": "Poupatempo Sé ou estações de Metrô centrais.",
+            "Rio de Janeiro": "Postos do Rio Poupa Tempo ou terminais BRT autorizados.",
+            "Belo Horizonte": "Unidades BH Resolve ou terminais do Move."
+        };
+
+        // Renderizando o resultado na tela
+        if (aprovado) {
+            statusContainer.innerHTML = '<span class="status-badge status-approved">Aprovado</span>';
+            feedbackMessage.innerHTML = `Parabéns, <strong>${nome}</strong>! Seu cadastro foi aprovado para o município de <strong>${cidade}</strong>.`;
+            qrcodeBox.classList.remove('hidden');
+            
+            // Define o local de retirada
+            localTexto.innerHTML = `Você pode utilizar o QR Code acima diretamente nos validadores ou retirar o cartão físico em: <br><strong>${locaisRetirada[cidade]}</strong>`;
+            retiradaInfo.classList.remove('hidden');
+        } else {
+            statusContainer.innerHTML = '<span class="status-badge status-denied">Não Aprovado</span>';
+            feedbackMessage.innerHTML = `Desculpe, <strong>${nome}</strong>. Seus dados não atendem aos critérios de aprovação vigentes para a cidade de ${cidade}.`;
+            qrcodeBox.classList.add('hidden');
+            retiradaInfo.classList.add('hidden');
+        }
+
+        // Troca de telas (Esconde o formulário e mostra o resultado)
+        document.getElementById('step-registration').classList.add('hidden');
+        document.getElementById('step-result').classList.remove('hidden');
+    }
+
+    function volverCadastro() {
+        // Reseta o formulário e volta para a tela inicial
+        document.getElementById('registration-form').reset();
+        document.getElementById('step-registration').classList.remove('hidden');
+        document.getElementById('step-result').classList.add('hidden');
+    }
+</script>
+
+</body>
+</html>
